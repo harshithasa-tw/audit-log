@@ -61,7 +61,8 @@ public class AuditLogDaoImpl implements AuditLogDao {
             criteria.add(Restrictions.eq("user.username", username));
         }
         if (patientIdentifier != null) {
-            List<Patient> patients = patientService.getPatientIdentifiers(patientIdentifier, null, null, null, null)
+            String identifier = patientIdentifier.trim();
+            List<Patient> patients = patientService.getPatientIdentifiers(identifier, null, null, null, null)
                     .stream().map(PatientIdentifier::getPatient).distinct().collect(Collectors.toList());
             if (patients.isEmpty()) {
                 return logs;

@@ -229,6 +229,17 @@ public class AuditLogDaoImplIT extends BaseIntegrationTest {
     }
 
     @Test
+    public void getLogs_shouldIgnoreSpacesAroundPatientIdentifier() throws Exception {
+        List<AuditLog> logs = auditLogDao.getLogs(null, "  GAN200000 ", null, null, false, false);
+        assertEquals(2, logs.size());
+        Set<Integer> auditLogIds = new HashSet<Integer>();
+        for (AuditLog log : logs) {
+            auditLogIds.add(log.getAuditLogId());
+        }
+        assertEquals(new HashSet<Integer>(Arrays.asList(1, 4)), auditLogIds);
+    }
+
+    @Test
     public void getLogs_shouldNotMatchPatientByName() throws Exception {
         // index the name so this test would catch a regression to name-based search
         Context.updateSearchIndexForType(PersonName.class);
