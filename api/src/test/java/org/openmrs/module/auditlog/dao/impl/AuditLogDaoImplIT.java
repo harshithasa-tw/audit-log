@@ -13,8 +13,10 @@ package org.openmrs.module.auditlog.dao.impl;
 import org.junit.Before;
 import org.junit.Test;
 import org.openmrs.Patient;
-import org.openmrs.PatientIdentifier;
+import org.openmrs.Person;
 import org.openmrs.PersonName;
+import org.openmrs.Privilege;
+import org.openmrs.Role;
 import org.openmrs.User;
 import org.openmrs.api.PatientService;
 import org.openmrs.api.UserService;
@@ -47,7 +49,14 @@ public class AuditLogDaoImplIT extends BaseIntegrationTest {
     public void setUp() throws Exception {
         executeDataSet("auditLogTestData.xml");
         AuditLogDaoImpl.LIMIT = 2;
-        Context.updateSearchIndexForType(PatientIdentifier.class);
+    }
+
+    private Set<Integer> auditLogIds(List<AuditLog> logs) {
+        Set<Integer> ids = new HashSet<Integer>();
+        for (AuditLog log : logs) {
+            ids.add(log.getAuditLogId());
+        }
+        return ids;
     }
 
     @Test
@@ -232,11 +241,67 @@ public class AuditLogDaoImplIT extends BaseIntegrationTest {
     public void getLogs_shouldIgnoreSpacesAroundPatientIdentifier() throws Exception {
         List<AuditLog> logs = auditLogDao.getLogs(null, "  GAN200000 ", null, null, false, false);
         assertEquals(2, logs.size());
-        Set<Integer> auditLogIds = new HashSet<Integer>();
-        for (AuditLog log : logs) {
-            auditLogIds.add(log.getAuditLogId());
+        assertEquals(new HashSet<Integer>(Arrays.asList(1, 4)), auditLogIds(logs));
+    }
+
+    @Test
+    public void getLogs_shouldGiveEmptyListIfPatientIdentifierIsOnlySpaces() throws Exception {
+        List<AuditLog> logs = auditLogDao.getLogs(null, "   ", null, null, false, false);
+        assertEquals(0, logs.size());
+    }
+
+    @Test
+    public void getLogs_shouldGiveEmptyListIfPatientIdentifierIsEmpty() throws Exception {
+        List<AuditLog> logs = auditLogDao.getLogs(null, "", null, null, false, false);
+        assertEquals(0, logs.size());
+    }
+
+    @Test
+    public void getLogs_shouldTreatWildcardCharactersInPatientIdentifierAsLiterals() throws Exception {
+        List<AuditLog> logs = auditLogDao.getLogs(null, "GAN%", null, null, false, false);
+        assertEquals(0, logs.size());
+    }
+
+    @Test
+    public void getLogs_shouldGiveLogsMatchingBothUsernameAndPatientIdentifier() throws Exception {
+        List<AuditLog> logs = auditLogDao.getLogs("batman", "GAN200000", null, null, false, false);
+        assertEquals(1, logs.size());
+        assertEquals(new HashSet<Integer>(Arrays.asList(1)), auditLogIds(logs));
+    }
+
+    @Test
+    public void getLogs_shouldFilterByPatientIdentifierForUserWithoutGetPatientIdentifiersPrivilege() throws Exception {
+        // Bahmni's Admin-App role has app:admin and "Get Patients" but not "Get Patient Identifiers"
+        Role role = new Role("Audit Log Test Role", "app:admin and Get Patients only");
+        role.addPrivilege(privilege("app:admin"));
+        role.addPrivilege(privilege("Get Patients"));
+        userService.saveRole(role);
+
+        Person person = new Person();
+        person.setGender("M");
+        person.addName(new PersonName("Limited", null, "Admin"));
+        User user = new User(person);
+        user.setUsername("limitedadmin");
+        user.addRole(role);
+        userService.createUser(user, "Admin123");
+
+        Context.logout();
+        try {
+            Context.authenticate("limitedadmin", "Admin123");
+            List<AuditLog> logs = auditLogDao.getLogs(null, "GAN200000", null, null, false, false);
+            assertEquals(new HashSet<Integer>(Arrays.asList(1, 4)), auditLogIds(logs));
+        } finally {
+            Context.logout();
+            authenticate();
         }
-        assertEquals(new HashSet<Integer>(Arrays.asList(1, 4)), auditLogIds);
+    }
+
+    private Privilege privilege(String name) {
+        Privilege privilege = userService.getPrivilege(name);
+        if (privilege == null) {
+            privilege = userService.savePrivilege(new Privilege(name, name));
+        }
+        return privilege;
     }
 
     @Test
@@ -251,11 +316,7 @@ public class AuditLogDaoImplIT extends BaseIntegrationTest {
     public void getLogs_shouldGiveLogsOfAllPatientsSharingTheGivenIdentifier() throws Exception {
         List<AuditLog> logs = auditLogDao.getLogs(null, "SHR100000", null, null, false, false);
         assertEquals(2, logs.size());
-        Set<Integer> auditLogIds = new HashSet<Integer>();
-        for (AuditLog log : logs) {
-            auditLogIds.add(log.getAuditLogId());
-        }
-        assertEquals(new HashSet<Integer>(Arrays.asList(3, 5)), auditLogIds);
+        assertEquals(new HashSet<Integer>(Arrays.asList(3, 5)), auditLogIds(logs));
     }
 
     @Test

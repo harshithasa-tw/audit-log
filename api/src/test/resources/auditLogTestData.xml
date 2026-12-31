@@ -41,10 +41,10 @@
                         preferred="1" location_id="1" creator="1" date_created="2005-01-01 00:00:00.0" voided="false"
                         uuid="0b7cf2fa-b377-455c-8750-231cf34a21ae"/>
     <!-- same identifier string under two identifier types, owned by two different patients -->
-    <patient_identifier patient_identifier_id="4" patient_id="91" identifier="SHR100000" identifier_type="1"
+    <patient_identifier patient_identifier_id="9001" patient_id="91" identifier="SHR100000" identifier_type="1"
                         preferred="0" location_id="1" creator="1" date_created="2005-01-01 00:00:00.0" voided="false"
                         uuid="0b7cf2fa-b377-455c-8750-231cf34a21af"/>
-    <patient_identifier patient_identifier_id="5" patient_id="92" identifier="SHR100000" identifier_type="2"
+    <patient_identifier patient_identifier_id="9002" patient_id="92" identifier="SHR100000" identifier_type="2"
                         preferred="0" location_id="1" creator="1" date_created="2005-01-01 00:00:00.0" voided="false"
                         uuid="0b7cf2fa-b377-455c-8750-231cf34a21b0"/>
 

@@ -18,8 +18,10 @@ import org.hibernate.sql.JoinType;
 import org.openmrs.Patient;
 import org.openmrs.PatientIdentifier;
 import org.openmrs.api.PatientService;
+import org.openmrs.api.context.Context;
 import org.openmrs.module.auditlog.dao.AuditLogDao;
 import org.openmrs.module.auditlog.model.AuditLog;
+import org.openmrs.util.PrivilegeConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -62,8 +64,16 @@ public class AuditLogDaoImpl implements AuditLogDao {
         }
         if (patientIdentifier != null) {
             String identifier = patientIdentifier.trim();
-            List<Patient> patients = patientService.getPatientIdentifiers(identifier, null, null, null, null)
-                    .stream().map(PatientIdentifier::getPatient).distinct().collect(Collectors.toList());
+            List<Patient> patients;
+            // The controller already requires app:admin. Bahmni's Admin-App role has "Get Patients" but not
+            // "Get Patient Identifiers", which getPatientIdentifiers needs, so allow just this lookup.
+            Context.addProxyPrivilege(PrivilegeConstants.GET_PATIENT_IDENTIFIERS);
+            try {
+                patients = patientService.getPatientIdentifiers(identifier, null, null, null, null)
+                        .stream().map(PatientIdentifier::getPatient).distinct().collect(Collectors.toList());
+            } finally {
+                Context.removeProxyPrivilege(PrivilegeConstants.GET_PATIENT_IDENTIFIERS);
+            }
             if (patients.isEmpty()) {
                 return logs;
             }
